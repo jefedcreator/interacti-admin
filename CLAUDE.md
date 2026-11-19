@@ -1,5 +1,11 @@
 # CLAUDE.md
 
+## Interacti middleware instructions
+
+Read [AGENTS.md](AGENTS.md) before changing API handlers or middleware. Its
+V3ST middleware contract is mandatory for every AI agent and supersedes older
+middleware guidance in this repository. Keep the remaining project rules below.
+
 interacti's admin dashboard. React, TypeScript and Tailwind on Vite. It reads and
 writes each product through the identical `/api/admin` surface. Read
 `docs/superpowers/specs/2026-10-22-interacti-admin-design.md` for the design and
