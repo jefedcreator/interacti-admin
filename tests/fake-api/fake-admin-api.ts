@@ -1,15 +1,15 @@
-import { ANALYTICS_DAYS } from '@/types/admin';
 // A framework-free, in-memory fake of the admin contract (spec §6). Nothing here imports MSW or
 // Playwright: `msw.ts` wraps it for Vitest, and the e2e tests wrap the same object for `page.route`.
-import type {
-  AdminAnalytics,
-  AdminSearchConsole,
-  AdminFieldMeta,
-  AdminManifest,
-  AdminRecord,
-  AdminResourceMeta,
-  ApiResponse,
-  PaginatedApiResponse,
+import {
+  ANALYTICS_DAYS,
+  type AdminAnalytics,
+  type AdminFieldMeta,
+  type AdminManifest,
+  type AdminRecord,
+  type AdminResourceMeta,
+  type AdminSearchConsole,
+  type ApiResponse,
+  type PaginatedApiResponse,
 } from '@/types/admin';
 import { decorate, fakeManifest, fakeRecords } from './fixture';
 
