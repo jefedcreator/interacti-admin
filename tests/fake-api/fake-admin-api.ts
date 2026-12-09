@@ -1,7 +1,9 @@
+import { ANALYTICS_DAYS } from '@/types/admin';
 // A framework-free, in-memory fake of the admin contract (spec §6). Nothing here imports MSW or
 // Playwright: `msw.ts` wraps it for Vitest, and the e2e tests wrap the same object for `page.route`.
 import type {
   AdminAnalytics,
+  AdminSearchConsole,
   AdminFieldMeta,
   AdminManifest,
   AdminRecord,
@@ -42,6 +44,7 @@ export type FakeAdminApiOptions = {
   now?: Date;
   /** `'not-configured'` answers as a product with no Google Analytics. Defaults to configured. */
   analytics?: 'configured' | 'not-configured';
+  searchConsole?: 'configured' | 'not-configured' | 'absent';
 };
 
 export type FakeAdminApi = {
@@ -125,6 +128,7 @@ export function createFakeAdminApi(options: FakeAdminApiOptions): FakeAdminApi {
     rejectSortBy = [],
     now,
     analytics: analyticsMode = 'configured',
+    searchConsole: searchConsoleMode = 'configured',
   } = options;
 
   const base = fakeManifest(product);
@@ -268,6 +272,64 @@ export function createFakeAdminApi(options: FakeAdminApiOptions): FakeAdminApi {
     return reply(200, res);
   }
 
+  function searchConsole(search: string): FakeResponse {
+    const params = new URLSearchParams(search);
+    for (const key of params.keys()) if (key !== 'days') return invalidQuery(key);
+    const given = params.getAll('days');
+    const days = ANALYTICS_DAYS.find((period) => String(period) === given[0]);
+    if (given.length !== 1 || days === undefined) return invalidQuery('days');
+
+    if (searchConsoleMode === 'not-configured') {
+      const data: AdminSearchConsole = {
+        days,
+        configured: false,
+        note: 'Set GSC_SITE_URL on the server and restart it.',
+        through: null,
+        metrics: [],
+        series: [],
+        top: { queries: [], pages: [] },
+      };
+      return reply(200, { status: 200, message: 'OK', data } satisfies ApiResponse<AdminSearchConsole>);
+    }
+
+    const pacificDate = (now ?? new Date()).toLocaleDateString('sv-SE', {
+      timeZone: 'America/Los_Angeles',
+    });
+    const throughTime = Date.parse(pacificDate) - 3 * DAY_MS;
+    const through = new Date(throughTime).toISOString().slice(0, 10);
+    const points = Array.from({ length: days }, (_, i) => ({
+      date: new Date(throughTime - (days - 1 - i) * DAY_MS).toISOString().slice(0, 10),
+      count: 24 + ((i * 17) % 29),
+    }));
+    const data: AdminSearchConsole = {
+      days,
+      configured: true,
+      note: `Search Console counts up to ${through}.`,
+      through,
+      metrics: [
+        { key: 'clicks', label: 'Clicks', count: 1240, previous: 1107, unit: 'number' },
+        { key: 'impressions', label: 'Impressions', count: 48210, previous: 44620, unit: 'number' },
+        { key: 'ctr', label: 'Click-through rate', count: 2.6, previous: 2.5, unit: 'percent' },
+        { key: 'position', label: 'Average position', count: 14.3, previous: 15.5, unit: 'decimal', better: 'lower' },
+      ],
+      series: [{ key: 'clicks', label: 'Clicks', points }],
+      top: {
+        queries: [
+          { key: 'strive app', clicks: 310, impressions: 7560, ctr: 4.1, position: 3.2 },
+          { key: 'run tracker', clicks: 142, impressions: 6450, ctr: 2.2, position: 8.7 },
+        ],
+        pages: [
+          { key: '/', clicks: 520, impressions: 13330, ctr: 3.9, position: 5.1 },
+          {
+            key: '/blog/how-to-train-for-a-10k-without-getting-hurt-or-bored',
+            clicks: 210, impressions: 11660, ctr: 1.8, position: 9.4,
+          },
+        ],
+      },
+    };
+    return reply(200, { status: 200, message: 'OK', data } satisfies ApiResponse<AdminSearchConsole>);
+  }
+
   /** The first thing wrong with a create or update body, or null. */
   function problem(
     meta: AdminResourceMeta,
@@ -388,6 +450,12 @@ export function createFakeAdminApi(options: FakeAdminApiOptions): FakeAdminApi {
     if (segments[0] === 'analytics' && segments.length === 1) {
       if (method !== 'GET') return fail(405, 'Method not allowed');
       return analytics(req.search);
+    }
+
+    if (segments[0] === 'search-console' && segments.length === 1) {
+      if (searchConsoleMode === 'absent') return fail(404, 'Not found');
+      if (method !== 'GET') return fail(405, 'Method not allowed');
+      return searchConsole(req.search);
     }
 
     const meta = metaOf(segments[0] ?? '');

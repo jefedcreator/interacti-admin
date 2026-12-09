@@ -10,12 +10,13 @@ import { notConnected } from './use-manifest';
 export function useAnalyticsQuery(
   slug: ProductSlug,
   days: AnalyticsDays,
+  enabled = true,
 ): UseQueryResult<AdminAnalytics, AdminApiError> {
   const api = useProductApi(slug);
 
   return useQuery<AdminAnalytics, AdminApiError>({
     queryKey: adminKeys.analytics(slug, days),
     queryFn: () => (api ? api.analytics(days) : Promise.reject(notConnected())),
-    enabled: api !== null,
+    enabled: api !== null && enabled,
   });
 }

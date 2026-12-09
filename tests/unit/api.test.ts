@@ -245,3 +245,14 @@ describe('analytics', () => {
     expect(error.message).toBe('Quota exceeded');
   });
 });
+
+it('asks a product for its Search Console figures', async () => {
+  const data = await api.searchConsole(7);
+  expect(fake.requests.at(-1)).toMatchObject({
+    method: 'GET',
+    url: `${ORIGIN}/api/admin/search-console?days=7`,
+    headers: { authorization: `Bearer ${FAKE_TOKEN}` },
+  });
+  expect(data).toMatchObject({ days: 7, configured: true });
+  expect(data.metrics.map((metric) => metric.key)).toEqual(['clicks', 'impressions', 'ctr', 'position']);
+});

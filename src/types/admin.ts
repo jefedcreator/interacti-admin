@@ -90,3 +90,21 @@ export interface AdminAnalytics {
   metrics: AdminAnalyticsMetric[]; // tiles in order; the first is the headline; absent = not tracked
   series: AnalyticsSeries[]; // chart lines, at most two
 }
+
+export type SearchRow = {
+  key: string;
+  clicks: number;
+  impressions: number;
+  ctr: number;
+  position: number;
+};
+
+export type AdminSearchConsole = {
+  days: AnalyticsDays;
+  configured: boolean;
+  note: string | null;
+  through: string | null;
+  metrics: AdminAnalyticsMetric[];
+  series: AnalyticsSeries[];
+  top: { queries: SearchRow[]; pages: SearchRow[] };
+};

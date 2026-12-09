@@ -16,6 +16,12 @@ export const adminKeys = {
     'analytics',
     String(days),
   ],
+  searchConsole: (product: ProductSlug, days: AnalyticsDays): string[] => [
+    'admin',
+    product,
+    'search-console',
+    String(days),
+  ],
   lists: (product: ProductSlug, resource: string): string[] => ['admin', product, resource, 'list'],
   list: (product: ProductSlug, resource: string, params: ListParams): string[] => [
     'admin',

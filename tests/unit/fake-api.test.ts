@@ -3,6 +3,7 @@ import type {
   AdminAnalytics,
   AdminManifest,
   AdminRecord,
+  AdminSearchConsole,
   PaginatedApiResponse,
 } from '@/types/admin';
 import { createFakeAdminApi, type FakeResponse } from '../fake-api/fake-admin-api';
@@ -13,6 +14,7 @@ function setup(
     referenced?: Set<string>;
     rejectSortBy?: string[];
     now?: Date;
+    searchConsole?: 'configured' | 'not-configured' | 'absent';
     analytics?: 'configured' | 'not-configured';
   } = {},
 ) {
@@ -296,5 +298,50 @@ describe('the fake admin API: analytics', () => {
     expect(data.metrics).toEqual([]);
     expect(data.series).toEqual([]);
     expect(data.note).toBeTruthy();
+  });
+});
+
+describe('fake Search Console', () => {
+  const path = '/api/admin/search-console';
+
+  it('serves Search Console figures ending three days before now', () => {
+    const { call } = setup({ now: new Date('2026-10-22T12:00:00Z') });
+    const res = call('GET', path, { search: '?days=7' });
+    expect(res.status).toBe(200);
+    const { data } = res.body as { data: AdminSearchConsole };
+    expect(data.through).toBe('2026-10-19');
+    expect(data.series[0]).toMatchObject({ key: 'clicks' });
+    expect(data.series[0]?.points).toHaveLength(7);
+    expect(data.series[0]?.points.at(-1)?.date).toBe(data.through);
+    expect(data.metrics.find((metric) => metric.key === 'position')).toMatchObject({
+      count: 14.3, previous: 15.5, unit: 'decimal', better: 'lower',
+    });
+    expect(data.top.queries[0]?.key).toBe('strive app');
+  });
+
+  it.each(['?days=14', '?days=7&days=7', '?days=7&extra=1'])('answers 422 for %s', (search) => {
+    expect(setup().call('GET', path, { search }).status).toBe(422);
+  });
+
+  it('answers 404 when absent', () => {
+    const { call } = setup({ searchConsole: 'absent' });
+    expect(call('GET', path, { search: '?days=7' })).toMatchObject({
+      status: 404, body: { message: 'Not found' },
+    });
+  });
+
+  it('returns empty reports and a setup note when not configured', () => {
+    const { call } = setup({ searchConsole: 'not-configured' });
+    expect(call('GET', path, { search: '?days=7' })).toMatchObject({
+      status: 200,
+      body: { data: {
+        configured: false,
+        through: null,
+        note: 'Set GSC_SITE_URL on the server and restart it.',
+        metrics: [],
+        series: [],
+        top: { queries: [], pages: [] },
+      } },
+    });
   });
 });

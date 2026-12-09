@@ -3,6 +3,7 @@ import type {
   AdminAnalytics,
   AdminManifest,
   AdminRecord,
+  AdminSearchConsole,
   AnalyticsDays,
   ApiResponse,
   ListParams,
@@ -55,6 +56,13 @@ export function adminApi(client: AxiosInstance) {
 
     async analytics(days: AnalyticsDays): Promise<AdminAnalytics> {
       const res = await run(() => client.get<ApiResponse<AdminAnalytics>>(`/analytics?days=${days}`));
+      return res.data.data;
+    },
+
+    async searchConsole(days: AnalyticsDays): Promise<AdminSearchConsole> {
+      const res = await run(() =>
+        client.get<ApiResponse<AdminSearchConsole>>(`/search-console?days=${days}`),
+      );
       return res.data.data;
     },
 
