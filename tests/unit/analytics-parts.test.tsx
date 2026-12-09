@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { AnalyticsChart } from '@/components/analytics-chart';
 import { PeriodSwitch } from '@/components/period-switch';
 import { StatTile } from '@/components/stat-tile';
+import { ViewTabs } from '@/components/view-tabs';
+import { useView } from '@/hooks/use-view';
 import { useDays } from '@/hooks/use-days';
 import type { AnalyticsDays, AnalyticsSeries } from '@/types/admin';
 
@@ -163,5 +165,64 @@ describe('useDays', () => {
     expect(router.state.location.search).toBe('?days=90&x=1');
     expect(router.state.historyAction).toBe('REPLACE');
     expect(screen.getByRole('button', { name: 'days 90' })).toBeInTheDocument();
+  });
+});
+
+describe('ViewTabs', () => {
+  it('exposes the selected view and only puts that tab in the tab order', () => {
+    render(<ViewTabs value="analytics" onChange={vi.fn()} />);
+    const tabs = within(screen.getByRole('tablist', { name: 'View' }));
+    const analytics = tabs.getByRole('tab', { name: 'Analytics', selected: true });
+    const searchConsole = tabs.getByRole('tab', { name: 'Search Console', selected: false });
+    expect(analytics).toHaveAttribute('id', 'view-tab-analytics');
+    expect(analytics).toHaveAttribute('tabindex', '0');
+    expect(analytics).toHaveAttribute('aria-controls', 'view-panel');
+    expect(searchConsole).toHaveAttribute('id', 'view-tab-search-console');
+    expect(searchConsole).toHaveAttribute('tabindex', '-1');
+    expect(searchConsole).toHaveAttribute('aria-controls', 'view-panel');
+  });
+
+  it.each(['ArrowRight', 'ArrowLeft'])('moves focus and selects the next tab with %s', async (key) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ViewTabs value="analytics" onChange={onChange} />);
+    screen.getByRole('tab', { name: 'Analytics' }).focus();
+    await user.keyboard(`{${key}}`);
+    expect(onChange).toHaveBeenCalledWith('search-console');
+    expect(screen.getByRole('tab', { name: 'Search Console' })).toHaveFocus();
+  });
+
+  it('selects a clicked tab', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ViewTabs value="analytics" onChange={onChange} />);
+    await user.click(screen.getByRole('tab', { name: 'Search Console' }));
+    expect(onChange).toHaveBeenCalledWith('search-console');
+  });
+});
+
+describe('useView', () => {
+  function Probe() {
+    const [view, setView] = useView();
+    return <ViewTabs value={view} onChange={setView} />;
+  }
+
+  it('replaces the view in the URL and keeps the other parameters', async () => {
+    const router = createMemoryRouter([{ path: '/strive', element: <Probe /> }], {
+      initialEntries: ['/strive?x=1&days=7&page=2'],
+    });
+    const user = userEvent.setup();
+    render(<RouterProvider router={router} />);
+
+    await screen.findByRole('tab', { name: 'Analytics', selected: true });
+    await user.click(screen.getByRole('tab', { name: 'Search Console' }));
+    expect(router.state.location.search).toBe('?x=1&days=7&page=2&view=search-console');
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(screen.getByRole('tab', { name: 'Search Console', selected: true })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Analytics' }));
+    expect(router.state.location.search).toBe('?x=1&days=7&page=2');
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(screen.getByRole('tab', { name: 'Analytics', selected: true })).toBeInTheDocument();
   });
 });

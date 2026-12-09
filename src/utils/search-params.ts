@@ -72,16 +72,17 @@ export function readListParams(search: URLSearchParams, resource: AdminResourceM
 
 /**
  * A copy of `search` with `key` set, or deleted when the value is empty. Changing anything but the
- * page puts the table back on page 1, so the page goes too.
+ * page resets table pagination unless the caller opts out.
  */
 export function withParam(
   search: URLSearchParams,
   key: string,
   value: string | null,
+  { resetPage = true } = {},
 ): URLSearchParams {
   const next = new URLSearchParams(search);
   if (value === null || value.trim() === '') next.delete(key);
   else next.set(key, value);
-  if (key !== 'page') next.delete('page');
+  if (resetPage && key !== 'page') next.delete('page');
   return next;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartPaths, DEFAULT_DAYS, describeChange, describeChangeTrend, formatMetricValue, readDays } from '@/utils';
+import { chartPaths, DEFAULT_DAYS, describeChange, describeChangeTrend, formatMetricValue, readDays, readView } from '@/utils';
 
 describe('readDays', () => {
   it('reads 7, 30 and 90, and defaults to 30', () => {
@@ -86,4 +86,15 @@ describe('describeChangeTrend', () => {
 it('formats decimals to one place', () => {
   expect(formatMetricValue(14.28, 'decimal')).toBe('14.3');
   expect(formatMetricValue(3, 'decimal')).toBe('3.0');
+});
+
+describe('readView', () => {
+  it.each([
+    ['view=search-console', 'search-console'],
+    ['', 'analytics'],
+    ['view=x', 'analytics'],
+    ['view=search-console&view=search-console', 'analytics'],
+  ])('reads %s as %s', (query, view) => {
+    expect(readView(new URLSearchParams(query))).toBe(view);
+  });
 });

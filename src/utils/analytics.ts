@@ -10,6 +10,18 @@ export function readDays(search: URLSearchParams): AnalyticsDays {
   return ANALYTICS_DAYS.find((days) => String(days) === given[0]) ?? DEFAULT_DAYS;
 }
 
+export type ProductView = 'analytics' | 'search-console';
+
+export const VIEW_LABELS: Record<ProductView, string> = {
+  analytics: 'Analytics',
+  'search-console': 'Search Console',
+};
+
+export function readView(search: URLSearchParams): ProductView {
+  const given = search.getAll('view');
+  return given.length === 1 && given[0] === 'search-console' ? 'search-console' : 'analytics';
+}
+
 export type TrendChange = {
   arrow: '↑' | '↓' | null;
   valueText: string;
