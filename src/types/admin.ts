@@ -64,7 +64,7 @@ export type ListParams = {
 export const ANALYTICS_DAYS = [7, 30, 90] as const;
 export type AnalyticsDays = (typeof ANALYTICS_DAYS)[number];
 
-export type MetricUnit = 'number' | 'percent' | 'duration';
+export type MetricUnit = 'number' | 'percent' | 'duration' | 'decimal';
 
 export interface AdminAnalyticsMetric {
   key: string;
@@ -72,6 +72,7 @@ export interface AdminAnalyticsMetric {
   count: number;
   previous: number;
   unit?: MetricUnit;
+  better?: 'higher' | 'lower';
 }
 
 export type AnalyticsMetric = AdminAnalyticsMetric;

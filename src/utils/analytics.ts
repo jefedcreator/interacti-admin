@@ -14,14 +14,20 @@ export type TrendChange = {
   arrow: '↑' | '↓' | null;
   valueText: string;
   direction: 'up' | 'down' | 'neutral';
+  tone: 'good' | 'bad' | 'neutral';
 };
 
-export function describeChangeTrend(count: number, previous: number): TrendChange {
+export function describeChangeTrend(
+  count: number,
+  previous: number,
+  better: 'higher' | 'lower' = 'higher',
+): TrendChange {
   if (previous === 0) {
     return {
       arrow: null,
       valueText: count === 0 ? 'No activity' : 'New',
       direction: 'neutral',
+      tone: 'neutral',
     };
   }
   if (count === previous) {
@@ -29,6 +35,7 @@ export function describeChangeTrend(count: number, previous: number): TrendChang
       arrow: null,
       valueText: 'No change',
       direction: 'neutral',
+      tone: 'neutral',
     };
   }
   const percent = Math.max(1, Math.round((Math.abs(count - previous) / previous) * 100));
@@ -37,6 +44,7 @@ export function describeChangeTrend(count: number, previous: number): TrendChang
     arrow: isUp ? '↑' : '↓',
     valueText: `${formatCount(percent)}%`,
     direction: isUp ? 'up' : 'down',
+    tone: isUp === (better === 'higher') ? 'good' : 'bad',
   };
 }
 
@@ -50,6 +58,7 @@ export function describeChange(count: number, previous: number): string {
 }
 
 export function formatMetricValue(value: number, unit?: MetricUnit): string {
+  if (unit === 'decimal') return value.toFixed(1);
   if (unit === 'percent') {
     return `${Number(value.toFixed(1))}%`;
   }

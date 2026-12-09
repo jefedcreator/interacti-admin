@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartPaths, DEFAULT_DAYS, describeChange, readDays } from '@/utils';
+import { chartPaths, DEFAULT_DAYS, describeChange, describeChangeTrend, formatMetricValue, readDays } from '@/utils';
 
 describe('readDays', () => {
   it('reads 7, 30 and 90, and defaults to 30', () => {
@@ -64,4 +64,26 @@ describe('chartPaths', () => {
   it('draws an empty series as a flat line on the baseline', () => {
     expect(chartPaths([], 100, 40, 0).line).toBe('M0,40 L100,40');
   });
+});
+
+describe('describeChangeTrend', () => {
+  it.each([
+    [12, 10, undefined, 'up', 'good'],
+    [8, 10, undefined, 'down', 'bad'],
+    [14.3, 15.5, 'lower', 'down', 'good'],
+    [16, 15.5, 'lower', 'up', 'bad'],
+    [10, 10, 'lower', 'neutral', 'neutral'],
+    [14.3, 0, 'lower', 'neutral', 'neutral'],
+  ] as const)('describes %d against %d (%s) as %s and %s', (count, previous, better, direction, tone) => {
+    expect(describeChangeTrend(count, previous, better)).toMatchObject({ direction, tone });
+  });
+
+  it('shows the direction and magnitude of a drop in position', () => {
+    expect(describeChangeTrend(14.3, 15.5, 'lower')).toMatchObject({ arrow: '↓', valueText: '8%' });
+  });
+});
+
+it('formats decimals to one place', () => {
+  expect(formatMetricValue(14.28, 'decimal')).toBe('14.3');
+  expect(formatMetricValue(3, 'decimal')).toBe('3.0');
 });

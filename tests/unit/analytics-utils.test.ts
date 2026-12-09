@@ -9,6 +9,7 @@ describe('analytics utilities', () => {
         arrow: '↑',
         valueText: '50%',
         direction: 'up',
+        tone: 'good',
       });
     });
 
@@ -18,6 +19,7 @@ describe('analytics utilities', () => {
         arrow: '↓',
         valueText: '20%',
         direction: 'down',
+        tone: 'bad',
       });
     });
 
@@ -27,6 +29,7 @@ describe('analytics utilities', () => {
         arrow: null,
         valueText: 'No change',
         direction: 'neutral',
+        tone: 'neutral',
       });
     });
 
@@ -36,6 +39,7 @@ describe('analytics utilities', () => {
         arrow: null,
         valueText: 'New',
         direction: 'neutral',
+        tone: 'neutral',
       });
     });
 
@@ -45,6 +49,7 @@ describe('analytics utilities', () => {
         arrow: null,
         valueText: 'No activity',
         direction: 'neutral',
+        tone: 'neutral',
       });
     });
   });

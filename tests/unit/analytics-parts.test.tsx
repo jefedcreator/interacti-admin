@@ -74,6 +74,18 @@ describe('StatTile', () => {
     expect(screen.getByText('vs previous 7 days')).toBeInTheDocument();
   });
 
+  it.each([
+    [14.3, 'text-emerald-600', '↓ 8%, better'],
+    [16, 'text-rose-600', '↑ 3%, worse'],
+  ])('shows a position of %d with the corresponding trend', (count, colour, text) => {
+    render(<StatTile label="Average position" count={count} previous={15.5} days={30} unit="decimal" better="lower" />);
+    expect(screen.getByText(count.toFixed(1))).toBeInTheDocument();
+    const trend = screen.getByTestId('stat-tile-trend');
+    expect(trend).toHaveClass(colour);
+    expect(trend).toHaveTextContent(text);
+    expect(trend.querySelector('.sr-only')).toBeInTheDocument();
+  });
+
   it('spans both columns when wide', () => {
     const { container, rerender } = render(
       <StatTile label="Visitors" count={1} previous={1} days={30} wide />,
