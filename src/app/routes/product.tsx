@@ -1,5 +1,5 @@
 import { useParams } from 'react-router';
-import { AnalyticsSection } from '@/components/analytics-section';
+import { ProductHome } from '@/components/product-home';
 import { StateMessage } from '@/components/state-message';
 import { productBySlug, type ProductConfig } from '@/config/products';
 import { ProductMark } from '@/primitives';
@@ -40,7 +40,7 @@ function ProductScreen({ product }: { product: ProductConfig }) {
             detail={fixFor(product, null) ?? undefined}
           />
         ) : (
-          <AnalyticsSection product={product} />
+          <ProductHome product={product} />
         )}
       </div>
     </section>

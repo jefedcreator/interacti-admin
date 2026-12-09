@@ -42,9 +42,16 @@ test.describe('axe: no violations', () => {
   test('/strive', async ({ page }) => {
     await signIn(page);
     await page.goto('/strive');
-    await expect(page.getByRole('main').getByRole('link', { name: /^Clubs/ })).toBeVisible();
+    await expect(page.getByRole('tabpanel', { name: 'Analytics' })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Visitors' })).toBeVisible();
     await expect(page.getByRole('img', { name: /per day, last 30 days/ })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('/strive?view=search-console', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/strive?view=search-console');
+    await expect(page.getByRole('table', { name: 'Top pages' })).toBeVisible();
     await expectNoViolations(page);
   });
 

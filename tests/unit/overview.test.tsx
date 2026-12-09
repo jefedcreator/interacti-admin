@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TOKEN_STORAGE_KEY } from '@/provider';
 import type { AdminAnalytics } from '@/types/admin';
@@ -242,10 +242,10 @@ describe('product page: analytics', () => {
 
   it('is busy while it loads and not afterwards', async () => {
     renderApp('/strive');
-    const region = await screen.findByRole('region', { name: 'Analytics' });
-    expect(region).toHaveAttribute('aria-busy', 'true');
-    await within(region).findByRole('group', { name: 'Visitors' });
-    expect(region).toHaveAttribute('aria-busy', 'false');
+    const panel = await screen.findByRole('tabpanel', { name: 'Analytics' });
+    expect(panel).toHaveAttribute('aria-busy', 'true');
+    await within(panel).findByRole('group', { name: 'Visitors' });
+    expect(panel).toHaveAttribute('aria-busy', 'false');
   });
 
   it('asks for the period that is chosen, and writes it to the URL', async () => {
@@ -338,6 +338,145 @@ describe('product page: analytics', () => {
     const main = within(await screen.findByRole('main'));
 
     expect(await main.findByText('Not connected')).toBeInTheDocument();
-    expect(main.queryByRole('heading', { name: 'Analytics' })).toBeNull();
+    expect(main.queryByRole('tablist', { name: 'View' })).toBeNull();
+  });
+});
+
+describe('product page: search console', () => {
+  const SEARCH_CONSOLE = `${STRIVE}/api/admin/search-console`;
+  const searchView = '/strive?view=search-console';
+  let fake: FakeAdminApi;
+
+  beforeEach(() => {
+    fake = createFakeAdminApi({
+      token: FAKE_TOKEN,
+      product: 'strive',
+      now: new Date('2026-10-22T12:00:00Z'),
+    });
+    server.use(...adminHandlers(STRIVE, fake));
+  });
+
+  it('offers both tabs with Analytics selected and does not fetch Search Console', async () => {
+    renderApp('/strive');
+
+    const tabs = within(await screen.findByRole('tablist', { name: 'View' }));
+    expect(tabs.getByRole('tab', { name: 'Analytics', selected: true })).toBeInTheDocument();
+    expect(tabs.getByRole('tab', { name: 'Search Console', selected: false })).toBeInTheDocument();
+    await screen.findByRole('group', { name: 'Visitors' });
+    expect(fake.requests.some((r) => r.path === '/api/admin/search-console')).toBe(false);
+  });
+
+  it('opens Search Console from the URL without fetching Analytics', async () => {
+    renderApp(searchView);
+
+    const clicks = within(await screen.findByRole('group', { name: 'Clicks' }));
+    expect(clicks.getByText('1,240')).toBeInTheDocument();
+    expect(clicks.getByText('↑ 12%')).toBeInTheDocument();
+    const position = within(screen.getByRole('group', { name: 'Average position' }));
+    expect(position.getByText('14.3')).toBeInTheDocument();
+    const trend = position.getByTestId('stat-tile-trend');
+    expect(trend).toHaveClass('text-emerald-600');
+    expect(trend).toHaveTextContent('↓ 8%, better');
+    expect(screen.getByRole('img', { name: /^Clicks per day, last 30 days/ })).toBeInTheDocument();
+    expect(fake.requests.some((r) => r.path === '/api/admin/analytics')).toBe(false);
+  });
+
+  it('lists the top searches and pages as the product sent them', async () => {
+    renderApp(searchView);
+
+    const searches = within(await screen.findByRole('table', { name: 'Top searches' }));
+    const search = within(searches.getByRole('row', { name: /^strive app/ }));
+    for (const name of ['310', '7,560', '4.1%', '3.2']) {
+      expect(search.getByRole('cell', { name })).toBeInTheDocument();
+    }
+    const pages = within(screen.getByRole('table', { name: 'Top pages' }));
+    expect(pages.getByRole('cell', { name: '/' })).toBeInTheDocument();
+    const path = '/blog/how-to-train-for-a-10k-without-getting-hurt-or-bored';
+    expect(pages.getByRole('cell', { name: path })).toHaveAttribute('title', path);
+    expect(pages.queryByRole('link')).toBeNull();
+  });
+
+  it('keeps the period and other URL parameters when switching by click or keyboard', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp('/strive?days=7&x=1');
+
+    await user.click(await screen.findByRole('tab', { name: 'Search Console' }));
+    await screen.findByRole('table', { name: 'Top searches' });
+    expect(router.state.location.search).toBe('?days=7&x=1&view=search-console');
+    expect(fake.requests.filter((r) =>
+      r.method === 'GET' && r.path === '/api/admin/search-console' && r.search === '?days=7',
+    )).toHaveLength(1);
+
+    await user.keyboard('{ArrowLeft}');
+    expect(await screen.findByRole('tabpanel', { name: 'Analytics' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?days=7&x=1');
+  });
+
+  it.each([
+    ['not-configured', 'Set GSC_SITE_URL on the server and restart it.'],
+    ['absent', "Search Console isn't available from Strive yet."],
+  ] as const)('shows the %s message without the period switch', async (searchConsole, message) => {
+    server.use(...adminHandlers(STRIVE, createFakeAdminApi({
+      token: FAKE_TOKEN,
+      product: 'strive',
+      searchConsole,
+    })));
+    renderApp(searchView);
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText('30 days', { exact: true })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Analytics' })).toBeInTheDocument();
+  });
+
+  it('names the product when it rejects the token and hides the period switch', async () => {
+    server.use(http.get(SEARCH_CONSOLE, () =>
+      HttpResponse.json({ message: 'Unauthorized' }, { status: 401 }),
+    ));
+    renderApp(searchView);
+
+    expect(await screen.findByText("Strive didn't accept this token.")).toBeInTheDocument();
+    expect(screen.queryByText('30 days', { exact: true })).toBeNull();
+  });
+
+  it("shows the product's error message and lets the owner retry", async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    server.use(http.get(SEARCH_CONSOLE, () => {
+      calls += 1;
+      return HttpResponse.json({ message: 'Invalid query parameter: days' }, { status: 422 });
+    }));
+    renderApp(searchView);
+
+    expect(await screen.findByText("Couldn't load Search Console.")).toBeInTheDocument();
+    expect(screen.getByText('Invalid query parameter: days')).toBeInTheDocument();
+    expect(screen.getByText('30 days', { exact: true })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(calls).toBe(2));
+  });
+
+  it('names the panel by its tab and marks it busy until the report loads', async () => {
+    server.use(http.get(SEARCH_CONSOLE, async () => {
+      await delay(100);
+      return HttpResponse.json({
+        status: 200,
+        message: 'OK',
+        data: {
+          days: 30,
+          configured: true,
+          note: null,
+          through: '2026-10-19',
+          metrics: [],
+          series: [],
+          top: { queries: [], pages: [] },
+        },
+      });
+    }));
+    renderApp(searchView);
+
+    const panel = await screen.findByRole('tabpanel', { name: 'Search Console' });
+    expect(panel).toHaveAttribute('aria-busy', 'true');
+    expect(await within(panel).findByText('No searches in this period.')).toBeInTheDocument();
+    expect(within(panel).getByText('No pages in this period.')).toBeInTheDocument();
+    expect(panel).toHaveAttribute('aria-busy', 'false');
   });
 });

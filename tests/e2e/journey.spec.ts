@@ -17,10 +17,7 @@ test.describe('journey: sign in, find, edit, delete, create', () => {
     // 3. Open Strive, then Clubs, and search "lag".
     await strive.getByRole('link', { name: 'Strive', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Strive', exact: true })).toBeVisible();
-    await page
-      .getByRole('main')
-      .getByRole('link', { name: /^Clubs/ })
-      .click();
+    await page.getByRole('navigation', { name: 'Products' }).getByRole('link', { name: /^Clubs/ }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Clubs/ })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Club 05', exact: true })).toBeVisible();
 
@@ -162,7 +159,7 @@ test.describe('journey: the period', () => {
     await expect(page).toHaveURL(/days=7/);
     await expect(main.getByRole('radio', { name: '7 days' })).toBeChecked();
 
-    await main.getByRole('link', { name: /^Clubs/ }).click();
+    await page.getByRole('navigation', { name: 'Products' }).getByRole('link', { name: /^Clubs/ }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Clubs/ })).toBeVisible();
 
     await page.goBack();

@@ -1,5 +1,6 @@
 import type { AnalyticsDays, AnalyticsSeries } from '@/types/admin';
 import { chartPaths, formatCount } from '@/utils';
+import { cn } from '@/utils/cn';
 
 const WIDTH = 600;
 const HEIGHT = 160;
@@ -37,13 +38,14 @@ const LINES = [
 interface AnalyticsChartProps {
   series: AnalyticsSeries[];
   days: AnalyticsDays;
+  compact?: boolean;
 }
 
 /**
  * Each series as a line over one shared scale, with a legend, the scale's peak and the first and
  * last dates as text outside the SVG so nothing is stretched. One `role="img"` carries the totals.
  */
-export function AnalyticsChart({ series, days }: AnalyticsChartProps) {
+export function AnalyticsChart({ series, days, compact = false }: AnalyticsChartProps) {
   const drawn = series.slice(0, LINES.length);
   const peak = Math.max(0, ...drawn.flatMap((line) => line.points.map((point) => point.count)));
   const dates = drawn.reduce<AnalyticsSeries['points']>(
@@ -57,25 +59,27 @@ export function AnalyticsChart({ series, days }: AnalyticsChartProps) {
 
   return (
     <div data-testid="analytics-chart" className="grid gap-3">
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-micro">
-        {drawn.map((line, i) => (
-          <li key={line.key} className="flex items-center gap-2">
-            <svg width="20" height="2" aria-hidden="true">
-              <line
-                x1="0"
-                x2="20"
-                y1="1"
-                y2="1"
-                stroke="currentColor"
-                strokeOpacity={LINES[i]?.opacity}
-                strokeWidth="2"
-                strokeDasharray={LINES[i]?.dash}
-              />
-            </svg>
-            <span>{line.label}</span>
-          </li>
-        ))}
-      </ul>
+      {compact ? null : (
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-micro">
+          {drawn.map((line, i) => (
+            <li key={line.key} className="flex items-center gap-2">
+              <svg width="20" height="2" aria-hidden="true">
+                <line
+                  x1="0"
+                  x2="20"
+                  y1="1"
+                  y2="1"
+                  stroke="currentColor"
+                  strokeOpacity={LINES[i]?.opacity}
+                  strokeWidth="2"
+                  strokeDasharray={LINES[i]?.dash}
+                />
+              </svg>
+              <span>{line.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="grid grid-cols-[auto_1fr] gap-x-3">
         <div
@@ -91,7 +95,7 @@ export function AnalyticsChart({ series, days }: AnalyticsChartProps) {
           aria-label={name}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           preserveAspectRatio="none"
-          className="h-40 w-full overflow-visible text-ink"
+          className={cn('w-full overflow-visible text-ink', compact ? 'h-32' : 'h-40')}
         >
           {[0, HEIGHT / 2, HEIGHT].map((y) => (
             <line
