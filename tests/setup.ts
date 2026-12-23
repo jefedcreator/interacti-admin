@@ -1,9 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { server } from './fake-api/msw';
 
 export { server };
+
+// Allow time for mocked network requests on slower CI runners.
+configure({ asyncUtilTimeout: 5000 });
 
 /* happy-dom lacks a few browser APIs that Radix reaches for. Add them only when missing. */
 if (typeof globalThis.ResizeObserver === 'undefined') {

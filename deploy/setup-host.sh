@@ -4,13 +4,13 @@
 #
 #   bash deploy/setup-host.sh [server_name]
 #
-# Defaults to admin.interacti.84-12-92-46.sslip.io. It creates the release tree,
+# Defaults to admin.interacti.xyz. It creates the release tree,
 # labels it for SELinux and installs the static nginx vhost. It does NOT deploy
 # code — a push to main does that through deploy/release.sh.
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
-SERVER_NAME=${1:-admin.interacti.84-12-92-46.sslip.io}
+SERVER_NAME=${1:-admin.interacti.xyz}
 APP_DIR=${APP_DIR:-/srv/interacti-admin}
 SITE=${SITE:-/etc/nginx/conf.d/interacti-admin.conf}
 DEPLOY_USER=${DEPLOY_USER:-$(id -un)}

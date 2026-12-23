@@ -2,8 +2,7 @@
 
 Host: `opc@84.12.92.46`, Oracle Linux 9, the same host as the landing. The dashboard is
 static: nginx serves `/srv/interacti-admin/current` directly, with no Node process,
-database or PM2 app. Hostname: `admin.interacti.84-12-92-46.sslip.io`, a subdomain of
-the landing's, until the landing gets a real domain.
+database or PM2 app. Hostname: `admin.interacti.xyz`.
 
 ## Required repository secrets
 
@@ -45,7 +44,7 @@ certificate before first use. Point an A record at `84.12.92.46` (sslip.io names
 by themselves) and wait for it to resolve, then:
 
 ```bash
-sudo certbot --nginx -d admin.interacti.84-12-92-46.sslip.io
+sudo certbot --nginx -d admin.interacti.xyz
 ```
 
 certbot writes its TLS server block and HTTP to HTTPS redirect into the installed vhost.
@@ -56,7 +55,7 @@ and the nginx plugin with a dry run first:
 ```bash
 sudo certbot certonly --nginx --dry-run \
   --register-unsafely-without-email --agree-tos --non-interactive \
-  -d admin.interacti.84-12-92-46.sslip.io
+  -d admin.interacti.xyz
 ```
 
 Confirm renewal is armed:
@@ -92,7 +91,7 @@ environment:
    (`openssl rand -base64 32`). Use the same value in every product, so one sign-in
    covers all of them. Rotating it means changing the environment in each product and
    restarting.
-2. Set `ADMIN_ORIGIN` to `https://admin.interacti.84-12-92-46.sslip.io`. It must match
+2. Set `ADMIN_ORIGIN` to `https://admin.interacti.xyz`. It must match
    the dashboard's origin exactly.
 3. Restart the product, then sign in to the dashboard with the token.
 
@@ -114,6 +113,6 @@ No service restart is needed; nginx resolves the symlink per request.
 
 ```bash
 sudo nginx -t && sudo systemctl reload nginx
-curl -I https://admin.interacti.84-12-92-46.sslip.io/
+curl -I https://admin.interacti.xyz/
 ls -l /srv/interacti-admin/current
 ```

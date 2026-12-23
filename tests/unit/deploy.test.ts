@@ -78,7 +78,7 @@ describe('host scripts', () => {
   });
 
   it('setup-host.sh defaults to the admin subdomain and paths', () => {
-    expect(setupScript).toContain('admin.interacti.84-12-92-46.sslip.io');
+    expect(setupScript).toContain('admin.interacti.xyz');
     expect(setupScript).toContain('APP_DIR=${APP_DIR:-/srv/interacti-admin}');
     expect(setupScript).toContain('SITE=${SITE:-/etc/nginx/conf.d/interacti-admin.conf}');
     expect(setupScript).toContain('nginx/admin.conf.template');
